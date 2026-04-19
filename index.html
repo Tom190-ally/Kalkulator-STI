@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator TOM</title>
+  <style>
+    :root{
+      --bg1:#050816;
+      --bg2:#0b1020;
+      --card: rgba(12, 15, 28, .72);
+      --stroke: rgba(255,255,255,.12);
+      --text: #f5f7ff;
+      --muted: rgba(245,247,255,.68);
+      --dark: #2d3447;
+      --light: #c9cfdf;
+      --op: #f3f6ff;
+      --accent: #49e1df;
+      --shadow: 0 24px 80px rgba(0,0,0,.5);
+      --radius: 32px;
+    }
+
+    *{ box-sizing:border-box; margin:0; padding:0; }
+    html,body{ height:100%; }
+    body{
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      color: var(--text);
+      overflow-x:hidden;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(124,92,255,.18), transparent 28%),
+        radial-gradient(circle at 80% 15%, rgba(72,224,223,.16), transparent 25%),
+        radial-gradient(circle at 50% 100%, rgba(72,224,223,.10), transparent 34%),
+        linear-gradient(160deg, var(--bg1), var(--bg2));
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+
+    .orb{
+      position: fixed;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      filter: blur(45px);
+      opacity: .34;
+      pointer-events:none;
+      animation: float 10s ease-in-out infinite;
+    }
+    .orb1{ left:-110px; top:8%; background: radial-gradient(circle, rgba(124,92,255,.9), rgba(124,92,255,0)); }
+    .orb2{ right:-120px; top:58%; background: radial-gradient(circle, rgba(72,224,223,.88), rgba(72,224,223,0)); animation-delay:-3s; }
+    .orb3{ left:22%; bottom:-140px; background: radial-gradient(circle, rgba(255,255,255,.20), rgba(255,255,255,0)); animation-delay:-6s; }
+
+    @keyframes float{
+      0%,100%{ transform: translateY(0) translateX(0) scale(1); }
+      50%{ transform: translateY(-18px) translateX(12px) scale(1.04); }
+    }
+
+    .phone{
+      width:min(440px, 100%);
+      border-radius: 38px;
+      padding: 18px;
+      position: relative;
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      border: 1px solid rgba(255,255,255,.16);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.12);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      overflow:hidden;
+    }
+
+    .phone::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:
+        radial-gradient(circle at top left, rgba(255,255,255,.10), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(72,224,223,.08), transparent 30%);
+      pointer-events:none;
+    }
+
+    .topbar{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      position:relative;
+      z-index:1;
+      margin-bottom: 14px;
+    }
+
+    .brand{
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+      letter-spacing: 3px;
+      font-weight: 800;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+    .brand small{
+      letter-spacing: 0;
+      font-size: .72rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .icons{
+      display:flex;
+      gap:12px;
+      color: rgba(255,255,255,.88);
+      font-size: 1rem;
+      user-select:none;
+    }
+
+    .display{
+      position: relative;
+      z-index: 1;
+      min-height: 190px;
+      display:flex;
+      flex-direction:column;
+      justify-content:flex-end;
+      align-items:flex-end;
+      text-align:right;
+      padding: 16px 10px 14px;
+      border-radius: 26px;
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border: 1px solid rgba(255,255,255,.08);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+      overflow:hidden;
+    }
+
+    .display::after{
+      content:"";
+      position:absolute;
+      inset:auto -20px -40px auto;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(72,224,223,.16), transparent 68%);
+      pointer-events:none;
+    }
+
+    .expression{
+      width:100%;
+      min-height: 68px;
+      font-size: clamp(2.2rem, 7vw, 3.6rem);
+      font-weight: 800;
+      line-height:1.05;
+      word-break: break-word;
+      text-shadow: 0 0 18px rgba(255,255,255,.08);
+      transition: transform .25s ease, font-size .25s ease, opacity .25s ease;
+    }
+
+    .expression.big{
+      transform: scale(1.18);
+      font-size: clamp(2.9rem, 9vw, 4.4rem);
+      color: #ffffff;
+    }
+
+    .result{
+      min-height: 30px;
+      margin-top: 6px;
+      color: rgba(245,247,255,.72);
+      font-size: 1.35rem;
+      font-weight: 600;
+      transition: opacity .2s ease;
+    }
+
+    .keys{
+      position: relative;
+      z-index: 1;
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    button{
+      border: none;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      cursor:pointer;
+      user-select:none;
+      font-family: inherit;
+    }
+
+    .key{
+      height: 70px;
+      border-radius: 999px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+      box-shadow:
+        0 10px 20px rgba(0,0,0,.22),
+        inset 0 1px 0 rgba(255,255,255,.10);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .key::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background: linear-gradient(180deg, rgba(255,255,255,.12), transparent 65%);
+      opacity:.55;
+      pointer-events:none;
+    }
+
+    .key:hover{ transform: translateY(-1px); filter: brightness(1.04); }
+    .key:active{ transform: scale(.965); box-shadow: 0 6px 14px rgba(0,0,0,.18); }
+
+    .dark{
+      background: linear-gradient(180deg, #40485d, var(--dark));
+      color: #f3f6ff;
+    }
+
+    .light{
+      background: linear-gradient(180deg, #d7dceb, var(--light));
+      color: #111827;
+    }
+
+    .op{
+      background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(238,241,250,.92));
+      color: #10131c;
+      font-size: 1.45rem;
+    }
+
+    .equal{
+      background: linear-gradient(180deg, #67f0ee, var(--accent));
+      color: #043236;
+      font-size: 1.55rem;
+      box-shadow:
+        0 14px 28px rgba(72,224,223,.22),
+        0 0 0 1px rgba(255,255,255,.14) inset;
+    }
+
+    .wide{ grid-column: span 1; }
+
+    .nlp-box{
+      position: relative;
+      z-index: 1;
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+      border: 1px solid rgba(255,255,255,.10);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    }
+
+    .nlp-head{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      align-items:center;
+      margin-bottom: 8px;
+    }
+
+    .nlp-box h2{
+      font-size: 1rem;
+      letter-spacing:.2px;
+    }
+
+    .pill{
+      font-size:.72rem;
+      color: #062e2f;
+      background: linear-gradient(180deg, #7ef3ef, #49e1df);
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      white-space:nowrap;
+    }
+
+    .nlp-box p{
+      color: var(--muted);
+      font-size:.9rem;
+      line-height:1.55;
+      margin-bottom: 12px;
+    }
+
+    .nlp-row{
+      display:flex;
+      gap:10px;
+    }
+
+    .nlp-row input{
+      flex:1;
+      min-width:0;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(6,10,20,.72);
+      color: var(--text);
+      padding: 13px 14px;
+      outline:none;
+      font-size: .95rem;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+    }
+
+    .nlp-row input:focus{
+      border-color: rgba(72,224,223,.55);
+      box-shadow: 0 0 0 3px rgba(72,224,223,.12);
+    }
+
+    .nlp-row button{
+      border-radius: 16px;
+      padding: 13px 16px;
+      background: linear-gradient(180deg, #6af3f0, #46dedd);
+      color:#043236;
+      font-weight:900;
+      box-shadow: 0 10px 20px rgba(72,224,223,.18);
+    }
+
+    .nlp-answer{
+      margin-top: 12px;
+      min-height: 58px;
+      border-radius: 16px;
+      padding: 12px 14px;
+      background: rgba(6,10,20,.72);
+      border: 1px solid rgba(255,255,255,.08);
+      color: #eef2ff;
+      line-height: 1.5;
+      font-size: .95rem;
+    }
+
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(18px) scale(.98);
+      background: rgba(10,14,24,.92);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.12);
+      padding: 12px 16px;
+      border-radius: 14px;
+      opacity: 0;
+      pointer-events:none;
+      transition: .24s ease;
+      z-index: 9999;
+      box-shadow: 0 16px 40px rgba(0,0,0,.35);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      max-width: min(92vw, 420px);
+      text-align:center;
+    }
+    .toast.show{
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .flash{
+      animation: flash .16s ease;
+    }
+    @keyframes flash{
+      0%{ transform: scale(1); }
+      50%{ transform: scale(.97); }
+      100%{ transform: scale(1); }
+    }
+
+    @media (max-width: 480px){
+      body{ padding:0; }
+      .phone{
+        width:100%;
+        min-height:100vh;
+        border-radius:0;
+        padding: 16px;
+      }
+      .key{ height: 64px; font-size: 1.12rem; }
+      .display{ min-height: 180px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+
+  <main class="phone">
+    <div class="topbar">
+      <div class="brand">
+        TOM
+        <small>Smart Calculator</small>
+      </div>
+      <div class="icons">
+        <span>◔</span>
+        <span>▣</span>
+        <span>⋮</span>
+      </div>
+    </div>
+
+    <section class="display">
+      <div class="expression" id="expression">954+325</div>
+      <div class="result" id="result">1.279</div>
+    </section>
+
+    <section class="keys" id="keys">
+      <button class="key light" type="button" data-action="clear">AC</button>
+      <button class="key light" type="button" data-action="percent">%</button>
+      <button class="key light" type="button" data-action="backspace">⌫</button>
+      <button class="key op" type="button" data-value="÷">÷</button>
+
+      <button class="key dark" type="button" data-value="7">7</button>
+      <button class="key dark" type="button" data-value="8">8</button>
+      <button class="key dark" type="button" data-value="9">9</button>
+      <button class="key op" type="button" data-value="×">×</button>
+
+      <button class="key dark" type="button" data-value="4">4</button>
+      <button class="key dark" type="button" data-value="5">5</button>
+      <button class="key dark" type="button" data-value="6">6</button>
+      <button class="key op" type="button" data-value="−">−</button>
+
+      <button class="key dark" type="button" data-value="1">1</button>
+      <button class="key dark" type="button" data-value="2">2</button>
+      <button class="key dark" type="button" data-value="3">3</button>
+      <button class="key op" type="button" data-value="+">+</button>
+
+      <button class="key dark wide" type="button" data-value="00">00</button>
+      <button class="key dark" type="button" data-value="0">0</button>
+      <button class="key dark" type="button" data-value=",">,</button>
+      <button class="key equal" type="button" data-action="equals">=</button>
+    </section>
+
+    <section class="nlp-box">
+      <div class="nlp-head">
+        <h2>Fitur NLP TOM</h2>
+        <div class="pill">Indonesia</div>
+      </div>
+      <p>Ketik pertanyaan sederhana seperti: <b>dua mobil ditambah 2 mobil berapa total mobil?</b></p>
+      <div class="nlp-row">
+        <input id="nlpInput" type="text" placeholder="Tulis pertanyaan di sini..." />
+        <button id="nlpBtn" type="button">Kirim</button>
+      </div>
+      <div class="nlp-answer" id="nlpAnswer">Jawaban TOM akan muncul di sini.</div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const expressionEl = document.getElementById("expression");
+    const resultEl = document.getElementById("result");
+    const keys = document.getElementById("keys");
+    const nlpInput = document.getElementById("nlpInput");
+    const nlpBtn = document.getElementById("nlpBtn");
+    const nlpAnswer = document.getElementById("nlpAnswer");
+    const toast = document.getElementById("toast");
+
+    let expression = "954+325";
+    let justCalculated = false;
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 1800);
+    }
+
+    function formatId(num) {
+      return new Intl.NumberFormat("id-ID").format(num);
+    }
+
+    function normalizeExpression(exp) {
+      return exp
+        .replaceAll("×", "*")
+        .replaceAll("÷", "/")
+        .replaceAll("−", "-")
+        .replaceAll(",", ".");
+    }
+
+    function safeEvaluate(exp) {
+      try {
+        const normalized = normalizeExpression(exp);
+        if (!/^[0-9+\-*/().\s]+$/.test(normalized)) return "Error";
+        const value = Function('"use strict"; return (' + normalized + ')')();
+        return typeof value === "number" && isFinite(value) ? value : "Error";
+      } catch {
+        return "Error";
+      }
+    }
+
+    function updateDisplay() {
+      expressionEl.textContent = expression || "";
+      if (expression) {
+        const value = safeEvaluate(expression);
+        resultEl.textContent = value === "Error" ? "Error" : formatId(value);
+      } else {
+        resultEl.textContent = "";
+      }
+    }
+
+    function flashButton(btn) {
+      btn.classList.remove("flash");
+      void btn.offsetWidth;
+      btn.classList.add("flash");
+    }
+
+    function appendValue(value) {
+      expressionEl.classList.remove("big");
+
+      if (justCalculated) {
+        expression = "";
+        resultEl.textContent = "";
+        justCalculated = false;
+      }
+
+      if (value === ",") {
+        const lastPart = expression.split(/[\+\-\×\÷\−]/).pop() || "";
+        if (lastPart.includes(",")) return;
+        if (!expression || /[\+\-\×\÷\−]$/.test(expression)) {
+          expression += "0,";
+        } else {
+          expression += ",";
+        }
+      } else {
+        expression += value;
+      }
+
+      updateDisplay();
+    }
+
+    function clearAll() {
+      expression = "";
+      justCalculated = false;
+      expressionEl.classList.remove("big");
+      resultEl.textContent = "";
+      updateDisplay();
+    }
+
+    function backspace() {
+      expressionEl.classList.remove("big");
+      if (justCalculated) {
+        clearAll();
+        return;
+      }
+      expression = expression.slice(0, -1);
+      updateDisplay();
+    }
+
+    function percent() {
+      const value = safeEvaluate(expression);
+      if (value === "Error") {
+        showToast("Error");
+        resultEl.textContent = "Error";
+        return;
+      }
+      expression = String(value / 100).replace(".", ",");
+      justCalculated = true;
+      updateDisplay();
+    }
+
+    function equals() {
+      const value = safeEvaluate(expression);
+      if (value === "Error") {
+        showToast("Error");
+        resultEl.textContent = "Error";
+        return;
+      }
+
+      const formatted = formatId(value);
+
+      expressionEl.textContent = formatted;
+      resultEl.textContent = "";
+      expressionEl.classList.add("big");
+      showToast(formatted);
+
+      setTimeout(() => {
+        expressionEl.classList.remove("big");
+      }, 700);
+
+      expression = "";
+      justCalculated = true;
+    }
+
+    keys.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+
+      flashButton(btn);
+
+      const action = btn.dataset.action;
+      const value = btn.dataset.value;
+
+      if (action === "clear") return clearAll();
+      if (action === "backspace") return backspace();
+      if (action === "percent") return percent();
+      if (action === "equals") return equals();
+      if (value) return appendValue(value);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key >= "0" && e.key <= "9") appendValue(e.key);
+      else if (e.key === ",") appendValue(",");
+      else if (e.key === ".") appendValue(",");
+      else if (e.key === "+") appendValue("+");
+      else if (e.key === "-") appendValue("−");
+      else if (e.key === "*") appendValue("×");
+      else if (e.key === "/") appendValue("÷");
+      else if (e.key === "Enter") equals();
+      else if (e.key === "Backspace") backspace();
+      else if (e.key === "Escape") clearAll();
+    });
+
+    const numberMap = {
+      nol: 0, satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5,
+      enam: 6, tujuh: 7, delapan: 8, sembilan: 9, sepuluh: 10,
+      sebelas: 11, "dua belas": 12, "tiga belas": 13,
+      "empat belas": 14, "lima belas": 15, "enam belas": 16,
+      "tujuh belas": 17, "delapan belas": 18, "sembilan belas": 19,
+      "dua puluh": 20
+    };
+
+    function replaceNumberWords(text) {
+      let normalized = ` ${text.toLowerCase()} `;
+      const phrases = Object.keys(numberMap).sort((a, b) => b.length - a.length);
+
+      for (const phrase of phrases) {
+        const reg = new RegExp(`\\b${phrase.replace(/\s+/g, "\\s+")}\\b`, "g");
+        normalized = normalized.replace(reg, ` ${numberMap[phrase]} `);
+      }
+      return normalized;
+    }
+
+    function extractUnit(text) {
+      const lowered = text.toLowerCase();
+      const units = [
+        "mobil", "motor", "laptop", "buku", "apel", "bola", "pensil",
+        "orang", "sepeda", "rumah", "meja", "kursi", "kucing", "hp",
+        "handphone", "tablet", "kamera", "ayam", "ikan", "botol"
+      ];
+
+      for (const unit of units) {
+        if (lowered.includes(unit)) return unit;
+      }
+
+      const normalized = replaceNumberWords(lowered);
+      const match = normalized.match(/\b(?:\d+)\s+([a-zA-Z]+)\b/);
+      if (match) return match[1];
+
+      return "item";
+    }
+
+    function solveNLP(input) {
+      const text = input.toLowerCase().replace(/[?.!,]/g, " ").replace(/\s+/g, " ").trim();
+
+      if (/(siapa\s+namamu|namamu\s+siapa|siapa\s+kamu|kamu\s+siapa)/.test(text)) {
+        return "Nama saya TOM.";
+      }
+
+      const unit = extractUnit(text);
+
+      const opRules = [
+        { words: ["ditambah", "tambah", "plus", "dan"], op: "+" },
+        { words: ["dikurangi", "kurang", "minus", "selisih"], op: "-" },
+        { words: ["dikali", "kali", "times"], op: "*" },
+        { words: ["dibagi", "bagi", "per"], op: "/" }
+      ];
+
+      let op = null;
+      for (const rule of opRules) {
+        if (rule.words.some((w) => text.includes(w))) {
+          op = rule.op;
+          break;
+        }
+      }
+
+      let normalized = replaceNumberWords(text);
+      const matches = normalized.match(/-?\d+([.,]\d+)?/g) || [];
+      const numbers = matches.map((m) => Number(m.replace(",", ".")));
+
+      if (!op || numbers.length < 2) {
+        return "Saya belum paham. Coba tulis: 'dua mobil ditambah 2 mobil berapa total mobil?'.";
+      }
+
+      let answer = NaN;
+      if (op === "+") answer = numbers[0] + numbers[1];
+      if (op === "-") answer = numbers[0] - numbers[1];
+      if (op === "*") answer = numbers[0] * numbers[1];
+      if (op === "/") answer = numbers[0] / numbers[1];
+
+      if (!isFinite(answer)) return "Terjadi kesalahan saat menghitung.";
+
+      return `Hasilnya ${Number.isInteger(answer) ? answer : answer.toFixed(2)} ${unit}.`;
+    }
+
+    function runNLP() {
+      const query = nlpInput.value.trim();
+      if (!query) {
+        nlpAnswer.textContent = "Silakan ketik pertanyaan dulu.";
+        return;
+      }
+      nlpAnswer.textContent = solveNLP(query);
+    }
+
+    nlpBtn.addEventListener("click", runNLP);
+    nlpInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") runNLP();
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
+<script>
+  const expressionEl = document.getElementById("expression");
+  const resultEl = document.getElementById("result");
+  const keys = document.getElementById("keys");
+  const nlpInput = document.getElementById("nlpInput");
+  const nlpBtn = document.getElementById("nlpBtn");
+  const nlpAnswer = document.getElementById("nlpAnswer");
+  const toast = document.getElementById("toast");
+
+  let expression = "954+325";
+  let justCalculated = false;
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => {
+      toast.classList.remove("show");
+    }, 1800);
+  }
+
+  function toIdFormat(num) {
+    return new Intl.NumberFormat("id-ID").format(num);
+  }
+
+  function normalizeExpression(exp) {
+    return exp
+      .replaceAll("×", "*")
+      .replaceAll("÷", "/")
+      .replaceAll("−", "-")
+      .replaceAll(",", ".");
+  }
+
+  function safeEvaluate(exp) {
+    try {
+      const normalized = normalizeExpression(exp);
+      if (!/^[0-9+\-*/().\s]+$/.test(normalized)) return "Error";
+      const value = Function('"use strict"; return (' + normalized + ')')();
+      return typeof value === "number" && isFinite(value) ? value : "Error";
+    } catch {
+      return "Error";
+    }
+  }
+
+  function updateDisplay() {
+    expressionEl.textContent = expression || "";
+    if (expression) {
+      const value = safeEvaluate(expression);
+      resultEl.textContent = value === "Error" ? "Error" : toIdFormat(value);
+    } else {
+      resultEl.textContent = "";
+    }
+  }
+
+  function appendValue(value) {
+     expressionEl.classList.remove("big");
+    if (justCalculated) {
+      expression = "";
+      resultEl.textContent = "";
+      justCalculated = false;
+    }
+
+    if (value === ",") {
+      const lastPart = expression.split(/[\+\-\×\÷\−]/).pop() || "";
+      if (lastPart.includes(",")) return;
+      if (!expression || /[\+\-\×\÷\−]$/.test(expression)) {
+        expression += "0,";
+      } else {
+        expression += ",";
+      }
+    } else {
+      expression += value;
+    }
+
+    updateDisplay();
+  }
+
+  function clearAll() {
+    expression = "";
+    justCalculated = false;
+    resultEl.textContent = "";
+    updateDisplay();
+  }
+
+  function backspace() {
+    if (justCalculated) {
+      clearAll();
+      return;
+    }
+    expression = expression.slice(0, -1);
+    updateDisplay();
+  }
+
+  function percent() {
+    const value = safeEvaluate(expression);
+    if (value === "Error") {
+      resultEl.textContent = "Error";
+      return;
+    }
+    expression = String(value / 100).replace(".", ",");
+    justCalculated = true;
+    updateDisplay();
+  }
+
+  function equals() {
+  const value = safeEvaluate(expression);
+  if (value === "Error") {
+    showToast("Error");
+    resultEl.textContent = "Error";
+    return;
+  }
+
+  const formatted = formatId(value);
+
+  // tampilkan hasil di bagian utama yang besar
+  expressionEl.textContent = formatted;
+  resultEl.textContent = "";
+
+  // efek membesar
+  expressionEl.classList.add("big");
+  setTimeout(() => {
+    expressionEl.classList.remove("big");
+  }, 700);
+
+  showToast(formatted);
+
+  expression = "";
+  justCalculated = true;
+}
+
+  keys.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+
+    const action = btn.dataset.action;
+    const value = btn.dataset.value;
+
+    if (action === "clear") return clearAll();
+    if (action === "backspace") return backspace();
+    if (action === "percent") return percent();
+    if (action === "equals") return equals();
+    if (value) return appendValue(value);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key >= "0" && e.key <= "9") appendValue(e.key);
+    else if (e.key === ",") appendValue(",");
+    else if (e.key === ".") appendValue(",");
+    else if (e.key === "+") appendValue("+");
+    else if (e.key === "-") appendValue("−");
+    else if (e.key === "*") appendValue("×");
+    else if (e.key === "/") appendValue("÷");
+    else if (e.key === "Enter") equals();
+    else if (e.key === "Backspace") backspace();
+    else if (e.key === "Escape") clearAll();
+  });
+
+  const numberMap = {
+    nol: 0, satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5,
+    enam: 6, tujuh: 7, delapan: 8, sembilan: 9, sepuluh: 10,
+    sebelas: 11, "dua belas": 12, "tiga belas": 13,
+    "empat belas": 14, "lima belas": 15, "enam belas": 16,
+    "tujuh belas": 17, "delapan belas": 18, "sembilan belas": 19
+  };
+
+  function replaceNumberWords(text) {
+    let normalized = ` ${text.toLowerCase()} `;
+    const phrases = Object.keys(numberMap).sort((a, b) => b.length - a.length);
+
+    for (const phrase of phrases) {
+      const reg = new RegExp(`\\b${phrase.replace(/\s+/g, "\\s+")}\\b`, "g");
+      normalized = normalized.replace(reg, ` ${numberMap[phrase]} `);
+    }
+
+    return normalized;
+  }
+
+  function extractUnit(text) {
+    const lowered = text.toLowerCase();
+
+    const units = [
+      "mobil", "motor", "laptop", "buku", "apel", "bola", "pensil",
+      "orang", "sepeda", "rumah", "meja", "kursi", "kucing", "hp",
+      "handphone", "tablet", "kamera", "ayam", "ikan"
+    ];
+
+    for (const unit of units) {
+      if (lowered.includes(unit)) return unit;
+    }
+
+    const normalized = replaceNumberWords(lowered);
+    const match = normalized.match(/\b(?:\d+)\s+([a-zA-Z]+)\b/);
+    if (match) return match[1];
+
+    return "item";
+  }
+
+  function solveNLP(input) {
+    const text = input.toLowerCase().replace(/[?.!,]/g, " ").replace(/\s+/g, " ").trim();
+
+    if (/(siapa\s+namamu|namamu\s+siapa|siapa\s+kamu|kamu\s+siapa)/.test(text)) {
+      return "Nama saya TOM.";
+    }
+
+    const unit = extractUnit(text);
+
+    const opRules = [
+      { words: ["ditambah", "tambah", "plus", "dan"], op: "+" },
+      { words: ["dikurangi", "kurang", "minus", "selisih"], op: "-" },
+      { words: ["dikali", "kali", "times"], op: "*" },
+      { words: ["dibagi", "bagi", "per"], op: "/" }
+    ];
+
+    let op = null;
+    for (const rule of opRules) {
+      if (rule.words.some((w) => text.includes(w))) {
+        op = rule.op;
+        break;
+      }
+    }
+
+    let normalized = replaceNumberWords(text);
+    const matches = normalized.match(/-?\d+([.,]\d+)?/g) || [];
+    const numbers = matches.map((m) => Number(m.replace(",", ".")));
+
+    if (!op || numbers.length < 2) {
+      return "Saya belum paham. Coba tulis: 'dua mobil ditambah 2 mobil berapa total mobil?'.";
+    }
+
+    let answer = NaN;
+    if (op === "+") answer = numbers[0] + numbers[1];
+    if (op === "-") answer = numbers[0] - numbers[1];
+    if (op === "*") answer = numbers[0] * numbers[1];
+    if (op === "/") answer = numbers[0] / numbers[1];
+
+    if (!isFinite(answer)) return "Terjadi kesalahan saat menghitung.";
+
+    return `Hasilnya ${Number.isInteger(answer) ? answer : answer.toFixed(2)} ${unit}.`;
+  }
+
+  function runNLP() {
+    const query = nlpInput.value.trim();
+    if (!query) {
+      nlpAnswer.textContent = "Silakan ketik pertanyaan dulu.";
+      return;
+    }
+    nlpAnswer.textContent = solveNLP(query);
+  }
+
+  nlpBtn.addEventListener("click", runNLP);
+  nlpInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") runNLP();
+  });
+
+  updateDisplay();
+</script>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg: #000000;
+  --panel: #000000;
+  --btn-dark: #2c2c2e;
+  --btn-gray: #a5a5a5;
+  --btn-text: #ffffff;
+  --accent: #39e0e0;
+  --soft: rgba(255, 255, 255, 0.08);
+}
+
+body {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--btn-text);
+  font-family: Arial, Helvetica, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.app {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.phone {
+  width: 100%;
+  max-width: 410px;
+  min-height: 840px;
+  border-radius: 34px;
+  background: var(--panel);
+  padding: 18px 16px 20px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  opacity: 0.95;
+}
+
+.brand {
+  font-size: 16px;
+  letter-spacing: 3px;
+  font-weight: 700;
+  color: #f5f5f5;
+}
+
+.top-icons {
+  display: flex;
+  gap: 14px;
+  font-size: 18px;
+  color: #f5f5f5;
+  opacity: 0.85;
+}
+
+.display {
+  padding: 22px 8px 18px;
+  text-align: right;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.expression {
+  font-size: clamp(2rem, 7vw, 3.1rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: 0.5px;
+  word-break: break-word;
+}
+
+.result {
+  transition: transform 0.25s ease, font-size 0.25s ease;
+}
+
+.result.big {
+  transform: scale(1.35);
+  font-size: 2rem;
+  color: #ffffff;
+
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.key {
+  height: 68px;
+  border: none;
+  border-radius: 999px;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--btn-text);
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.08s ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.key:active {
+  transform: scale(0.97);
+  filter: brightness(1.12);
+}
+
+.dark {
+  background: var(--btn-dark);
+}
+
+.gray {
+  background: var(--btn-gray);
+  color: #111;
+}
+
+.op {
+  font-size: 1.55rem;
+}
+
+.equal {
+  background: var(--accent);
+  color: #003232;
+  font-size: 1.7rem;
+}
+
+.wide {
+  grid-column: span 1;
+}
+
+.nlp-box {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--soft);
+}
+
+.nlp-box h2 {
+  font-size: 1rem;
+  margin-bottom: 6px;
+}
+
+.nlp-box p {
+  font-size: 0.9rem;
+  color: #bdbdbd;
+  margin-bottom: 12px;
+}
+
+.nlp-row {
+  display: flex;
+  gap: 10px;
+}
+
+.nlp-row input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #101010;
+  color: #fff;
+  border-radius: 14px;
+  padding: 12px 14px;
+  outline: none;
+  font-size: 0.95rem;
+}
+
+.nlp-row button {
+  border: none;
+  border-radius: 14px;
+  padding: 12px 16px;
+  background: var(--accent);
+  color: #003232;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nlp-answer {
+  margin-top: 12px;
+  min-height: 54px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #111;
+  color: #eaeaea;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+@media (max-width: 420px) {
+  .phone {
+    min-height: 100vh;
+    border-radius: 0;
+    padding-top: 14px;
+  }
+
+  .key {
+    height: 62px;
+    font-size: 1.2rem;
+  }
+.toast{
+  position: fixed;
+  left: 50%;
+  bottom: 30px;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(20,20,20,.95);
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.12);
+  opacity: 0;
+  pointer-events: none;
+  transition: .25s ease;
+  font-size: 14px;
+  z-index: 9999;
+}
+
+.toast.show{
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.expression {
+  transition: transform 0.25s ease, font-size 0.25s ease;
+}
+
+.expression.big {
+  transform: scale(1.18);
+  font-size: clamp(2.8rem, 9vw, 4.2rem);
+}
+}
